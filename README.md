@@ -96,11 +96,43 @@ Pendant que le serveur tourne dans Debian, ouvre **http://localhost:3000/** dans
 
 ## Contrôles
 
-- `W`, `A`, `S`, `D` ou les flèches : déplacer le slime.
-- Glisser la souris : orienter la caméra en vue FPS ou TPS.
-- `1`, `2`, `3`, `4` : choisir FPS, TPS, isométrique ou défilement latéral.
-- `E` près d’une porte : entrer dans une maison ; près d’un meuble : le fouiller.
-- `Q` : sortir d’une maison.
+- `ZQSD` (AZERTY), `WASD` (QWERTY) ou les flèches : déplacer le slime dans la direction correspondante à l’écran.
+- `Maj` maintenue pendant le déplacement pour courir.
+- Molette ou boutons **+** et **−** : régler le zoom de la caméra isométrique.
+- `E` près d’une porte : entrer ou sortir. Près d’un meuble, `E` permet de le fouiller.
 - `Espace` : attaquer un slime zombie à portée.
-- Le bouton **Inventaire** ouvre le sac. Les soins s’utilisent depuis ce panneau ; un couteau peut y être équipé.
+- Avec le pistolet équipé, vise à la souris et tire au clic gauche. Le cercle de dispersion s’élargit en mouvement.
+- Le bouton **Inventaire** ou la touche `I` ouvre le sac. `Échap` le ferme. Tu peux y manger, boire, te soigner, équiper des objets ou les déposer.
+- Le bouton **Santé** ou `H` ouvre la fenêtre de vitalité et de blessures. `Échap` la ferme.
 - `R` : recommencer après une défaite.
+
+## Faim et soif
+
+Les icônes de faim et de soif apparaissent à droite de l’écran quand la satiété ou l’hydratation tombe à 75 %. Si l’une de ces réserves se vide, tu perds de la vitalité chaque seconde.
+
+Fouille les meubles pour trouver à manger et des bouteilles d’eau. Ouvre l’inventaire et clique sur **Manger** ou **Boire** pour récupérer.
+
+Les zombies peuvent infliger des égratignures, des lacérations ou des morsures. Chaque type de blessure a son icône, et l’éclair signale la douleur. Un soin retire une blessure, en commençant par la plus grave.
+
+Les morsures font perdre 2 PV par seconde et les lacérations 1 PV par seconde. Les pertes s’additionnent. L’icône de saignement disparaît quand toutes les blessures qui saignent ont été soignées.
+
+## Inventaire
+
+La charge maximale est de **6 kg**, équipement compris. Si un objet dépasse la capacité du sac, il reste dans le meuble. Un objet déposé peut être ramassé depuis la section **Au sol à proximité** en revenant à l’endroit où tu l’as laissé.
+
+Les couteaux se placent dans la **Main principale** et les vêtements dans la **Tenue**. Déséquiper un objet le remet dans le sac.
+
+## Structure du projet
+
+| Fichier ou dossier | À modifier pour… |
+| --- | --- |
+| `index.html` et `styles/game.css` | Changer les panneaux, les icônes et la présentation. |
+| `src/main.js` | Modifier la boucle du jeu, le combat ou les interactions entre les systèmes. |
+| `src/gameplay/` | Régler les objets, les besoins du slime et les dégâts de saignement. |
+| `src/world/` | Changer le plan de la ville, les bâtiments, les meubles, leur butin ou les collisions. |
+| `src/actors/` | Modifier les modèles du slime et des zombies ou l’animation du bandage. |
+| `src/ui/` | Modifier les fenêtres de santé et d’inventaire, et les icônes d’état. |
+| `src/input/` et `src/render/` | Ajuster le zoom, le cadrage isométrique et la transparence des obstacles. |
+| `server.js` | Modifier le serveur de fichiers utilisé par `npm start`. |
+
+Le navigateur charge les modules JavaScript directement. Le projet fonctionne sans étape de compilation.
