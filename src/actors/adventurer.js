@@ -1,21 +1,22 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { getOutfitColors } from "./outfits.js";
+import { createCrouchPose } from "./adventurer-crouch.js";
 
 const assetUrl = "/internet_assets/Adventurer%20by%20Quaternius%20-%205EGWBMpuXq.glb";
 const pistolUrl = "/internet_assets/Pistol%20by%20Quaternius%20-%20J3i9KDQ3kt.glb";
 const packColors = { daypack: 0x4c688a, hiking: 0x6a7950, expedition: 0x875345 };
 
-export async function loadPistol(pistolModel) {
+export async function loadPistol(firearmModel) {
 	const { scene } = await new GLTFLoader().loadAsync(pistolUrl);
 	scene.rotation.y = -Math.PI / 2;
 	scene.scale.setScalar(0.19);
 	scene.position.y = -0.055;
 	scene.traverse(node => { if (node.isMesh) node.castShadow = true; });
-	pistolModel.add(scene);
+	firearmModel.add(scene);
 }
 
-export async function loadAdventurer(knifeModel, pistolModel) {
+export async function loadAdventurer(knifeModel, firearmModel) {
 	const { scene: root, animations } = await new GLTFLoader().loadAsync(assetUrl);
 	root.position.y = -1.51;
 	root.scale.setScalar(1.53);
@@ -43,8 +44,9 @@ export async function loadAdventurer(knifeModel, pistolModel) {
 	backpack.visible = false;
 
 	const mixer = new THREE.AnimationMixer(root);
+	const crouchPose = createCrouchPose(root);
 	const actions = Object.fromEntries([
-		"Idle", "Walk", "Run", "Punch_Right", "Sword_Slash", "Interact", "HitRecieve",
+		"Idle", "Walk", "Run", "Punch_Right", "Kick_Right", "Sword_Slash", "Interact", "HitRecieve",
 		"Idle_Gun_Pointing", "Idle_Gun_Shoot", "Run_Shoot",
 	].map(name => {
 		const clip = animations.find(animation => animation.name === "CharacterArmature|" + name).clone();
@@ -59,6 +61,7 @@ export async function loadAdventurer(knifeModel, pistolModel) {
 	}));
 	let active;
 	function pose(name, progress, loop = false) {
+		crouchPose.restore();
 		const action = actions[name];
 		if (action !== active) {
 			active?.stop();
@@ -78,7 +81,7 @@ export async function loadAdventurer(knifeModel, pistolModel) {
 	handMount.add(knifeModel);
 	knifeModel.position.set(0, 0.10, 0.035);
 	knifeModel.rotation.set(Math.PI / 2, 0, 0);
-	if (pistolModel) {
+	if (firearmModel) {
 		pose("Idle_Gun_Pointing", 0, true);
 		root.updateMatrixWorld(true);
 		const gunMount = new THREE.Group();
@@ -88,9 +91,9 @@ export async function loadAdventurer(knifeModel, pistolModel) {
 		gunMount.scale.setScalar(1 / scale);
 		gunMount.quaternion.copy(orientation);
 		gunMount.position.copy(new THREE.Vector3(0, 0.02, 0.08).applyQuaternion(orientation).divideScalar(scale));
-		gunMount.add(pistolModel);
-		pistolModel.position.set(0, 0, 0);
-		pistolModel.rotation.set(0, 0, 0);
+		gunMount.add(firearmModel);
+		firearmModel.position.set(0, 0, 0);
+		firearmModel.rotation.set(0, 0, 0);
 		pose("Idle", 0, true);
 	}
 
@@ -117,6 +120,7 @@ export async function loadAdventurer(knifeModel, pistolModel) {
 	return {
 		root,
 		pose,
+		crouch: crouchPose.apply,
 		anchors,
 		showEquipment(outfit, pack) {
 			const colors = getOutfitColors(outfit);

@@ -1,15 +1,18 @@
 import * as THREE from "/node_modules/three/build/three.module.js";
+import { setFloorTextureScale } from "./interior-textures.js";
 
-export function addLandmarks(town, interactiveBuildings, collisionSolids, buildingMaterials) {
+export function addLandmarks(town, interactiveBuildings, collisionSolids, buildingMaterials, decor) {
 	const {
 		doorMaterials, trimMaterial, interiorWallTexture, interiorFloorMaterial,
 		interiorTrimMaterial, furnitureMaterial, fabricMaterial, searchMaterials, roofMaterials,
+		interiorWallRelief, tileFloorMaterial, concreteFloorMaterial, masonry, masonryRelief,
 	} = buildingMaterials;
 	const urbanFacadeMaterials = [0xd4c4a4, 0xb9c2b5, 0xcbb5a2, 0xb8bec1].map((color) =>
-		new THREE.MeshStandardMaterial({ color, roughness: 0.88 }),
+		new THREE.MeshStandardMaterial({ color, map: masonry, bumpMap: masonryRelief, bumpScale: 0.027, roughness: 0.88 }),
 	);
 	const urbanRoofMaterial = new THREE.MeshStandardMaterial({ color: 0x555c59, roughness: 0.92 });
-	const urbanConcreteMaterial = new THREE.MeshStandardMaterial({ color: 0xbab5a5, roughness: 0.94 });
+	const urbanConcreteMaterial = concreteFloorMaterial.clone();
+	urbanConcreteMaterial.color.setHex(0xdcd3c0);
 	const urbanFrameMaterial = new THREE.MeshStandardMaterial({ color: 0xe8ddc4, roughness: 0.78 });
 	const urbanGlassMaterial = new THREE.MeshStandardMaterial({
 		color: 0x83aeb7,
@@ -92,6 +95,8 @@ export function addLandmarks(town, interactiveBuildings, collisionSolids, buildi
 		const wallMaterial = new THREE.MeshStandardMaterial({
 			color: [0xf0ede2, 0xe9e6d9, 0xe8eee8][index % 3],
 			map: interiorWallTexture,
+			bumpMap: interiorWallRelief,
+			bumpScale: 0.023,
 			roughness: 0.92,
 			side: THREE.DoubleSide,
 		});
@@ -124,7 +129,8 @@ export function addLandmarks(town, interactiveBuildings, collisionSolids, buildi
 			const shelf = addContainer(label, x, z, width, height, 0.55, loot);
 			for (const shelfY of [0.35, 0.82, 1.29]) {
 				if (shelfY < height - 0.1) {
-					addBox(width + 0.08, 0.06, 0.62, x, shelfY, z, interiorTrimMaterial);
+					addBox(width + 0.08, 0.06, 0.82, x, shelfY, z + 0.07, interiorTrimMaterial);
+					decor.supplies(interior, x, shelfY + 0.03, z + 0.37, width, index + Math.round(shelfY * 4));
 				}
 			}
 			return shelf;
@@ -151,13 +157,17 @@ export function addLandmarks(town, interactiveBuildings, collisionSolids, buildi
 			addBox(1.22, 0.22, 1.95, x, 0.42, z, fabricMaterial);
 			addBox(0.86, 0.12, 0.36, x, 0.59, z + 0.7, interiorTrimMaterial);
 		};
-		addBox(7.2, 0.08, 7.2, 0, 0.04, 0, interiorFloorMaterial);
+		const floorMaterial = ["hospital", "pharmacy", "diner", "shop"].includes(type) ? tileFloorMaterial
+			: ["church", "warehouse", "gas"].includes(type) ? concreteFloorMaterial : interiorFloorMaterial;
+		setFloorTextureScale(addBox(7.2, 0.08, 7.2, 0, 0.04, 0, floorMaterial), floorMaterial === tileFloorMaterial ? 2.8 : 3.2);
+		addBox(6.78, 0.15, 0.08, 0, 0.15, -3.39, interiorTrimMaterial);
 		addBox(7.2, 3.1, 0.18, 0, 1.62, -3.51, wallMaterial);
 		addBox(0.18, 3.1, 7.2, -3.51, 1.62, 0, wallMaterial);
 		addBox(0.18, 3.1, 7.2, 3.51, 1.62, 0, wallMaterial);
 		for (const wallSide of [-1, 1]) {
 			addBox(2.72, 3.1, 0.18, wallSide * 2.24, 1.62, 3.51, wallMaterial);
 			addBox(0.12, 2.25, 0.16, wallSide * 0.82, 1.18, 3.38, interiorTrimMaterial);
+			addBox(0.08, 0.15, 6.95, wallSide * 3.39, 0.15, 0, interiorTrimMaterial);
 		}
 		addBox(1.76, 0.46, 0.16, 0, 2.95, 3.38, wallMaterial);
 		const ceiling = addBox(7.2, 0.12, 7.2, 0, 3.22, 0, wallMaterial);
@@ -186,30 +196,50 @@ export function addLandmarks(town, interactiveBuildings, collisionSolids, buildi
 				addTable(x, z, 1.15, 0.78);
 				addChair(x - 0.82, z);
 				addChair(x + 0.82, z);
+				decor.dishes(interior, x - 0.19, 0.80, z + 0.07);
+				decor.mug(interior, x + 0.25, 0.80, z, index);
 			}
+			decor.board(interior, 0.12, 2.14, -3.36, 2.4, 0.91);
+			decor.supplies(interior, 0.80, 0.95, -2.63, 1.1, index);
 		} else if (type === "hospital") {
 			addBed(-2.05, -0.25);
 			addBed(2.05, -0.25);
 			addContainer("placard médical", -2.55, -2.55, 0.72, 1.65, 0.55, ["bandage", "médicaments"]);
 			addContainer("chariot médical", 2.55, -2.5, 0.78, 0.82, 0.58, ["médicaments", "bandage"]);
 			addBox(0.52, 0.9, 0.5, 0, 0.45, -2.45, searchMaterials[index % searchMaterials.length]);
+			decor.screen(interior, 0, 0.90, -2.45, 0.48);
+			decor.supplies(interior, 2.55, 0.82, -2.5, 0.64, index);
+			for (const x of [-2.05, 2.05]) {
+				addBox(1.05, 0.045, 1.03, x, 0.55, -0.58, fabricMaterial);
+				decor.board(interior, x, 1.61, -3.36, 0.7, 0.5);
+			}
 		} else if (type === "pharmacy") {
 			addShelf("rayon de médicaments", -2.45, -0.7, 0.82, 1.85, ["médicaments", "bandage"]);
 			addShelf("vitrine de soins", 2.45, -0.7, 0.82, 1.55, ["bandage", "médicaments"]);
 			addContainer("comptoir", 0, -2.55, 2.6, 0.9, 0.72, ["médicaments", "bandage"]);
+			decor.screen(interior, -0.78, 0.90, -2.55, 0.52);
+			decor.supplies(interior, 0.60, 0.90, -2.53, 0.8, index);
+			decor.board(interior, 0, 1.83, -3.36, 1.65, 0.54);
 		} else if (type === "shop") {
 			addShelf("rayon d’épicerie", -2.4, -0.45, 0.82, 1.8, ["conserve", "boîte de haricots"]);
 			addShelf("étagère de provisions", 2.4, -0.45, 0.82, 1.8, ["bouteille d’eau", "paquet de biscuits"]);
 			addContainer("comptoir", 0, -2.55, 2.5, 0.9, 0.72, ["conserve", "boîte de haricots"]);
+			decor.screen(interior, 0.75, 0.90, -2.55, 0.49);
+			decor.parcel(interior, -0.65, 0.90, -2.56);
+			decor.parcel(interior, 2.86, 0.08, -2.71, 0.58, 0.42, 0.48);
 		} else if (type === "school") {
 			for (const z of [-1.25, 0.2]) {
 				for (const x of [-1.7, 0, 1.7]) {
 					addTable(x, z, 1.05, 0.72);
 					addChair(x, z + 0.62);
+					decor.books(interior, x - 0.18, 0.80, z, index + (x > 0 ? 1 : 0));
 				}
 			}
 			addContainer("casier", -2.55, -2.55, 0.72, 1.65, 0.52, ["bandage", "paquet de biscuits"]);
 			addContainer("bureau du professeur", 2.2, -2.6, 1.35, 0.82, 0.72, ["bouteille d’eau", "conserve"]);
+			decor.board(interior, 0, 1.83, -3.36, 3.15, 1.26);
+			addContainer("armoire de sport", 2.85, 2.64, 0.78, 1.48, 0.55, ["club de golf", "batte de baseball", "bandage", "sac à dos léger"]);
+			decor.lamp(interior, 2.55, 0.82, -2.58, 0.84);
 		} else if (type === "church") {
 			for (const z of [-1.35, 0.15]) {
 				for (const x of [-1.35, 1.35]) {
@@ -222,13 +252,21 @@ export function addLandmarks(town, interactiveBuildings, collisionSolids, buildi
 			}
 			addBox(2.2, 0.22, 0.72, 0, 0.85, -2.45, furnitureMaterial);
 			addContainer("coffre de la sacristie", 2.55, -2.45, 0.7, 0.82, 0.55, ["bandage", "bouteille d’eau"]);
+			decor.books(interior, 0, 0.96, -2.43, index);
+			for (const x of [-0.73, 0.73]) decor.lamp(interior, x, 0.96, -2.42, 0.58);
+			for (const x of [-2.15, 0, 2.15]) decor.picture(interior, x, 2.17, -3.36, 0.72, 1.18);
 		} else if (type === "office") {
 			for (const x of [-1.65, 1.65]) {
 				addTable(x, -0.1, 1.45, 0.85);
 				addChair(x, 0.85);
+				decor.screen(interior, x + 0.25, 0.80, -0.23, 0.55);
+				decor.books(interior, x - 0.32, 0.80, 0.01, index);
 			}
 			addShelf("classeur", -2.55, -2.55, 0.72, 1.8, ["bandage", "bouteille d’eau"]);
 			addContainer("bureau d’accueil", 1.9, -2.55, 1.3, 0.9, 0.72, ["conserve", "paquet de biscuits"]);
+			decor.lamp(interior, 2.15, 0.90, -2.55);
+			decor.plant(interior, 3.0, 0.08, 2.75, 1.45);
+			decor.picture(interior, 0, 1.84, -3.36, 1.15, 0.75);
 		} else if (type === "apartments") {
 			addBed(-2, -0.55);
 			addShelf("armoire", -2.5, -2.5, 0.72, 1.75, ["sac de randonnée"]);
@@ -236,13 +274,28 @@ export function addLandmarks(town, interactiveBuildings, collisionSolids, buildi
 			addBox(1.9, 0.72, 0.16, 1.55, 0.82, -0.85, fabricMaterial);
 			addTable(1.1, 0.65, 1.05, 0.72);
 			addContainer("meuble de cuisine", 2.45, 2.45, 0.78, 1.25, 0.55, ["conserve", "bouteille d’eau"]);
+			decor.books(interior, 0.91, 0.80, 0.65, index);
+			decor.mug(interior, 1.36, 0.80, 0.65, index);
+			decor.lamp(interior, 2.87, 0.08, -1.30, 2.3);
+			decor.picture(interior, 0.62, 1.72, -3.36, 1.1, 0.74);
 		} else if (type === "warehouse") {
 			addShelf("rayonnage de stockage", -2.45, -1.45, 0.78, 1.9, ["boîte de haricots", "conserve"]);
 			addShelf("étagère de réserve", 2.45, -1.45, 0.78, 1.9, ["bouteille d’eau", "paquet de biscuits"]);
 			addContainer("caisse de livraison", 0, -2.55, 1.25, 0.82, 0.8, ["sac d’expédition"]);
+			for (const x of [-2.65, 2.65]) {
+				decor.parcel(interior, x, 0.08, 1.84, 0.75, 0.47, 0.62);
+				decor.parcel(interior, x + 0.09, 0.55, 1.81, 0.55, 0.36, 0.45);
+			}
+			decor.parcel(interior, 0.17, 0.82, -2.55);
+			addContainer("armoire à outils", -2.7, -2.73, 0.82, 1.52, 0.58, ["pied-de-biche", "clé anglaise", "tuyau"]);
 		} else if (type === "gas") {
 			addContainer("comptoir de la station", 0, -2.55, 2.5, 0.9, 0.72, ["bouteille d’eau", "paquet de biscuits"]);
 			addShelf("réserve de la station", -2.45, -1.2, 0.78, 1.6, ["conserve", "bouteille d’eau"]);
+			decor.screen(interior, 0.81, 0.90, -2.58, 0.48);
+			decor.supplies(interior, -0.46, 0.90, -2.54, 1.2, index);
+			decor.parcel(interior, 2.70, 0.08, -1.75, 0.56, 0.4, 0.5);
+			decor.board(interior, 0, 1.86, -3.36, 1.75, 0.66);
+			addContainer("armoire de dépannage", 2.78, -2.72, 0.76, 1.46, 0.52, ["clé anglaise", "pied-de-biche"]);
 		}
 
 		return {
@@ -412,7 +465,7 @@ export function addLandmarks(town, interactiveBuildings, collisionSolids, buildi
 			doorPosition: new THREE.Vector3(0, 0.95, doorZ),
 			exitPosition: new THREE.Vector3(0, 0.95, Math.max(doorZ, collisionCenterZ + halfDepth) + 0.55),
 			interiorDoorOpen: false,
-			interiorZombie: null,
+			zombieSpawn: new THREE.Vector3(0, 0.7, -0.52),
 			isLandmark: true,
 		};
 	}
@@ -430,6 +483,18 @@ export function addLandmarks(town, interactiveBuildings, collisionSolids, buildi
 		["gas", 20.5, 40, 1, "STATION DES RIVES"],
 		["office", -20.5, 60, -1, "HÔTEL DE VILLE"],
 		["apartments", 20.5, 60, 1, "RÉSIDENCE DU SQUARE"],
+		["warehouse", -53, -80, -1, "DÉPÔT DES ACACIAS"],
+		["gas", 53, -80, 1, "STATION DES TERRASSES"],
+		["apartments", -53, -60, -1, "RÉSIDENCE BELLEVUE"],
+		["shop", 53, -40, 1, "MARCHÉ DES HALLES"],
+		["diner", -53, -20, -1, "CAFÉ DES ATELIERS"],
+		["pharmacy", 53, 0, 1, "PHARMACIE DES JARDINS"],
+		["office", -53, 20, -1, "MAISON DU CANAL"],
+		["hospital", 53, 40, 1, "CLINIQUE DES TILLEULS"],
+		["school", -53, 60, -1, "ÉCOLE DES ACACIAS"],
+		["warehouse", 53, 80, 1, "ENTREPÔT DU FAUBOURG"],
+		["church", -20.5, 100, -1, "CHAPELLE DES VIGNES"],
+		["apartments", 20.5, 100, 1, "RÉSIDENCE DES VERGERS"],
 	];
 	for (const [index, [type, x, z, side, label]] of landmarks.entries()) {
 		interactiveBuildings.push(addLandmark(type, x, z, side, label, index));

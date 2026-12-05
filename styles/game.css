@@ -41,6 +41,15 @@ main::before {
 	mask-image: radial-gradient(ellipse at center, black 0%, transparent 76%);
 }
 
+main::after {
+	position: absolute;
+	z-index: 1;
+	inset: 0;
+	background: radial-gradient(ellipse at 50% 46%, transparent 46%, rgba(12, 27, 24, 0.24));
+	content: "";
+	pointer-events: none;
+}
+
 canvas {
 	position: absolute;
 	z-index: 0;
@@ -56,7 +65,7 @@ canvas {
 	cursor: none;
 }
 
-.pistol-reticle {
+.aim-reticle {
 	position: fixed;
 	z-index: 5;
 	width: var(--aim-diameter);
@@ -68,7 +77,7 @@ canvas {
 	pointer-events: none;
 }
 
-.pistol-reticle::after {
+.aim-reticle::after {
 	position: absolute;
 	top: 50%;
 	left: 50%;
@@ -138,22 +147,7 @@ canvas {
 	pointer-events: none;
 }
 
-.credits-toggle {
-	position: absolute;
-	z-index: 21;
-	left: 14px;
-	bottom: 12px;
-	padding: 5px 8px;
-	border: 1px solid rgba(231, 237, 213, 0.3);
-	border-radius: 5px;
-	background: rgba(29, 41, 37, 0.86);
-	color: #f5eedb;
-	font: inherit;
-	font-size: 11px;
-	cursor: pointer;
-}
-
-.credits-dialog {
+.menu-dialog {
 	width: min(420px, calc(100% - 32px));
 	padding: 16px 20px;
 	border: 1px solid #557564;
@@ -162,57 +156,42 @@ canvas {
 	color: #ecf9ec;
 }
 
-.credits-dialog::backdrop {
+.menu-dialog::backdrop {
 	background: rgba(10, 23, 19, 0.55);
 }
 
-.credits-dialog header {
+.menu-dialog header {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 }
 
-.credits-dialog h2 {
+.menu-dialog h2 {
 	margin: 0;
 	font-size: 17px;
 }
 
-.credits-dialog ul {
+.menu-dialog ul {
 	margin: 14px 0 4px;
 	padding-left: 20px;
 	font-size: 13px;
 }
 
-.credits-dialog a {
+.menu-dialog h3 {
+	margin: 16px 0 0;
+	font-size: 14px;
+}
+
+.shadow-setting {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-top: 16px;
+	font-size: 14px;
+}
+
+.menu-dialog a {
 	color: #cdf1ce;
-}
-
-.interaction-hint,
-.loot-notice {
-	position: absolute;
-	z-index: 2;
-	border: 1px solid rgba(47, 92, 75, 0.18);
-	background: rgba(248, 255, 248, 0.86);
-	color: #315d4c;
-	backdrop-filter: blur(8px);
-	pointer-events: none;
-}
-
-.interaction-hint {
-	bottom: 86px;
-	left: 50%;
-	max-width: calc(100vw - 32px);
-	padding: 9px 14px;
-	border-radius: 7px;
-	font-size: 13px;
-	font-weight: 700;
-	text-align: center;
-	transform: translateX(-50%);
-}
-
-.interaction-hint:empty,
-.loot-notice:empty {
-	display: none;
 }
 
 .hud-actions {
@@ -621,16 +600,17 @@ canvas {
 	color: #9addf8;
 }
 
-.combat-hint {
+.loot-found {
 	position: absolute;
-	z-index: 2;
-	bottom: 132px;
+	z-index: 3;
 	left: 50%;
+	bottom: clamp(24px, 8vh, 80px);
+	max-width: calc(100% - 32px);
 	padding: 9px 14px;
-	border: 1px solid rgba(93, 52, 45, 0.2);
-	border-radius: 7px;
-	background: rgba(250, 239, 222, 0.92);
-	color: #71483d;
+	border: 1px solid rgba(244, 214, 159, 0.4);
+	border-radius: 9px;
+	background: rgba(28, 42, 37, 0.95);
+	color: #f9e9c9;
 	font-size: 13px;
 	font-weight: 700;
 	text-align: center;
@@ -638,18 +618,8 @@ canvas {
 	pointer-events: none;
 }
 
-.combat-hint:empty {
+.loot-found:empty {
 	display: none;
-}
-
-.loot-notice {
-	top: 80px;
-	left: 18px;
-	max-width: min(250px, calc(100vw - 36px));
-	padding: 8px 11px;
-	border-radius: 6px;
-	font-size: 12px;
-	font-weight: 700;
 }
 
 .start-screen {
@@ -660,49 +630,29 @@ canvas {
 	place-items: center;
 	padding: 24px;
 	background:
-		radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.18), transparent 24%),
-		rgba(29, 57, 47, 0.42);
-	backdrop-filter: blur(10px);
-	transition: opacity 280ms ease, visibility 280ms ease;
+		radial-gradient(ellipse at 50% 34%, transparent 10%, rgba(12, 30, 25, 0.66)),
+		rgba(16, 35, 29, 0.22);
+	backdrop-filter: blur(3px);
 }
 
 .start-screen[hidden] {
 	display: none;
 }
 
-.start-card {
-	width: min(520px, 100%);
-	padding: clamp(28px, 6vw, 48px);
-	border: 1px solid rgba(255, 255, 255, 0.58);
-	border-radius: 18px;
-	background: rgba(248, 255, 248, 0.94);
-	box-shadow: 0 24px 70px rgba(23, 55, 43, 0.28);
-	color: #315d4c;
-	text-align: center;
+.start-menu {
+	display: grid;
+	gap: 12px;
+	width: min(280px, 100%);
 }
 
-.start-kicker {
-	margin: 0 0 8px;
-	color: #789183;
-	font-size: 12px;
-	font-weight: 800;
-	letter-spacing: 0.18em;
-	text-transform: uppercase;
+.start-menu .start-button {
+	min-width: 0;
+	border: 1px solid rgba(229, 200, 150, 0.48);
+	background: #233b32;
 }
 
-.start-card h1 {
-	margin: 0;
-	font-size: clamp(42px, 10vw, 72px);
-	line-height: 0.95;
-	letter-spacing: -0.06em;
-}
-
-.start-subtitle {
-	max-width: 380px;
-	margin: 18px auto 24px;
-	color: #648071;
-	font-size: 15px;
-	line-height: 1.6;
+.start-menu .start-button:hover {
+	background: #355347;
 }
 
 .start-button {
@@ -725,15 +675,18 @@ canvas {
 	transform: translateY(-2px);
 }
 
+.start-menu .play-button {
+	background: #f0c983;
+	color: #263a30;
+}
+
+.start-menu .play-button:hover {
+	background: #f6d79d;
+}
+
 .start-button:focus-visible {
 	outline: 3px solid #e08b68;
 	outline-offset: 4px;
-}
-
-.start-controls {
-	margin: 16px 0 0;
-	color: #789183;
-	font-size: 11px;
 }
 
 @media (max-width: 600px) {
@@ -751,10 +704,6 @@ canvas {
 		left: 14px;
 	}
 
-	.interaction-hint {
-		bottom: 82px;
-	}
-
 	.hud-actions {
 		top: 70px;
 		right: 14px;
@@ -764,11 +713,6 @@ canvas {
 		top: 116px;
 		width: calc(100% - 32px);
 		max-height: min(46vh, calc(100vh - 132px));
-	}
-
-	.loot-notice {
-		top: 116px;
-		left: 14px;
 	}
 
 	.health-panel {
@@ -781,12 +725,6 @@ canvas {
 		top: 116px;
 		right: 14px;
 	}
-
-	.combat-hint {
-		bottom: 132px;
-		max-width: calc(100vw - 28px);
-	}
-}
 
 .hud-panel-anchored {
 	right: auto;

@@ -8,6 +8,11 @@ function formatWeight(grams) {
 }
 
 function describeEquipment(item) {
+	if (item?.kind === "weapon") {
+		return item.pellets
+			? `${item.damage} dégâts par plomb · ${item.pellets} plombs`
+			: `${item.damage} dégâts`;
+	}
 	if (item?.slot === "backpack") return "Capacité · +" + formatWeight(item.extraCapacity);
 	if (item?.slot !== "outfit") return "";
 	if (!item.protection) return "Tenue de style";

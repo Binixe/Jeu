@@ -4,7 +4,8 @@ export function resolveHouseCollision(collisionSolids, position, previousPositio
 		solid.group.updateWorldMatrix(true, false);
 		const localPosition = solid.group.worldToLocal(position.clone());
 		const previousLocalPosition = solid.group.worldToLocal(previousPosition.clone());
-		const localRadius = radius / solid.group.scale.x;
+		const matrix = solid.group.matrixWorld.elements;
+		const localRadius = radius / Math.hypot(matrix[0], matrix[1], matrix[2]);
 		const centerX = solid.centerX ?? 0;
 		const centerZ = solid.centerZ ?? 0;
 		localPosition.x -= centerX;

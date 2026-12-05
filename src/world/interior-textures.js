@@ -19,13 +19,46 @@ export function createInteriorTexture(type) {
 				context.fillRect(x, top, 3, 64);
 				context.strokeStyle = "rgba(239, 205, 157, 0.18)";
 				context.lineWidth = 2;
-				for (const grainY of [top + 15, top + 36, top + 51]) {
+				for (let grainY = top + 7; grainY < top + 61; grainY += 7) {
 					context.beginPath();
 					context.moveTo(x + 8, grainY);
-					context.bezierCurveTo(x + 38, grainY - 5, x + 84, grainY + 5, x + 116, grainY - 2);
+					const wave = 2 + (grainY % 6);
+					context.bezierCurveTo(x + 38, grainY - wave, x + 84, grainY + wave, x + 116, grainY - 2);
 					context.stroke();
 				}
 			}
+		}
+	} else if (type === "tile" || type === "masonry" || type === "concrete") {
+		const masonry = type === "masonry";
+		const concrete = type === "concrete";
+		const width = masonry ? 128 : concrete ? 256 : 64;
+		const height = masonry ? 64 : width;
+		context.fillStyle = masonry ? "#9b9487" : concrete ? "#909390" : "#979b90";
+		context.fillRect(0, 0, 512, 512);
+		for (let y = 0; y < 512; y += height) {
+			const row = y / height;
+			const offset = masonry && row % 2 ? -width / 2 : 0;
+			for (let x = offset; x < 512; x += width) {
+				const tileX = Math.floor((x + width) / width);
+				const colors = masonry ? ["#ddd6ca", "#cfc8ba", "#e7e0d1"]
+					: concrete ? ["#acaca4", "#b2b1a9", "#a9aba3"] : ["#e6e1d3", "#a7b3ac"];
+				context.fillStyle = colors[(tileX + row) % colors.length];
+				context.fillRect(x + 2, y + 2, width - 4, height - 4);
+				context.fillStyle = "rgba(255,255,255,0.22)";
+				context.fillRect(x + 2, y + 2, width - 4, 2);
+				context.fillStyle = "rgba(49,52,47,0.16)";
+				context.fillRect(x + 2, y + height - 5, width - 4, 3);
+			}
+		}
+	} else if (type === "wallpaper") {
+		context.fillStyle = "#d4d7ba";
+		context.fillRect(0, 0, 512, 512);
+		for (let x = 0; x < 512; x += 64) {
+			context.fillStyle = "#bcc7a7";
+			context.fillRect(x + 17, 0, 29, 512);
+			context.fillStyle = "#e8dfc7";
+			context.fillRect(x + 14, 0, 2, 512);
+			context.fillRect(x + 47, 0, 2, 512);
 		}
 	} else if (type === "rug") {
 		context.fillStyle = "#b96f55";
@@ -155,9 +188,36 @@ export function createInteriorTexture(type) {
 			context.fill();
 		}
 	}
+	if (type !== "art") {
+		for (let index = 0; index < 2800; index++) {
+			const x = (Math.imul(index + 73, 19391) ^ (index >>> 2)) & 511;
+			const y = (Math.imul(index + 29, 68111) ^ (index >>> 5)) & 511;
+			context.fillStyle = index % 2 ? "rgba(40,34,26,0.09)" : "rgba(255,251,232,0.14)";
+			context.fillRect(x, y, 1 + index % 3, 1);
+		}
+	}
 	const texture = new THREE.CanvasTexture(textureCanvas);
 	texture.colorSpace = THREE.SRGBColorSpace;
 	texture.wrapS = THREE.RepeatWrapping;
 	texture.wrapT = THREE.RepeatWrapping;
+	texture.anisotropy = 8;
 	return texture;
+}
+
+export function createReliefTexture(texture) {
+	const relief = texture.clone();
+	relief.colorSpace = THREE.NoColorSpace;
+	return relief;
+}
+
+export function setFloorTextureScale(mesh, tileSize = 3.2) {
+	const { position, uv, normal } = mesh.geometry.attributes;
+	for (let index = 0; index < uv.count; index++) {
+		if (normal.getY(index) < 0.9) continue;
+		uv.setXY(index,
+			(position.getX(index) + mesh.position.x) / tileSize,
+			-(position.getZ(index) + mesh.position.z) / tileSize,
+		);
+	}
+	return mesh;
 }

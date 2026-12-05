@@ -12,8 +12,7 @@
 	</head>
 	<body>
 		<main aria-label="Jeu en vue isométrique">
-			<button type="button" class="credits-toggle" id="credits-toggle" aria-haspopup="dialog" aria-controls="credits-dialog">Crédits</button>
-			<dialog class="credits-dialog" id="credits-dialog" aria-labelledby="credits-title">
+			<dialog class="menu-dialog" id="credits-dialog" aria-labelledby="credits-title">
 				<header>
 					<h2 id="credits-title">Crédits</h2>
 					<form method="dialog"><button type="submit" class="inventory-close" aria-label="Fermer les crédits" autofocus>×</button></form>
@@ -24,17 +23,35 @@
 					<li lang="en"><a href="https://poly.pizza/m/J3i9KDQ3kt">Pistol</a> by <a href="https://poly.pizza/u/Quaternius">Quaternius</a></li>
 				</ul>
 			</dialog>
-			<section class="start-screen" id="start-screen" aria-labelledby="game-title">
-				<div class="start-card">
-					<p class="start-kicker">Une aventure miniature</p>
-					<h1 id="game-title">Petit Slime</h1>
-					<p class="start-subtitle">Explore la ville, entre dans les maisons, collecte des objets et défends-toi contre les slimes zombies.</p>
-					<button class="start-button" id="start-button" type="button">Entrer dans le jeu</button>
-					<p class="start-controls">ZQSD / WASD / flèches pour bouger · Maj pour courir · E pour interagir · Espace pour attaquer · Molette pour zoomer</p>
+			<dialog class="menu-dialog" id="settings-dialog" aria-labelledby="settings-title">
+				<header>
+					<h2 id="settings-title">Paramètres</h2>
+					<form method="dialog"><button type="submit" class="inventory-close" aria-label="Fermer les paramètres" autofocus>×</button></form>
+				</header>
+				<label class="shadow-setting"><input type="checkbox" id="shadow-setting" checked /> Afficher les ombres</label>
+				<h3>Commandes</h3>
+				<ul>
+					<li>ZQSD, WASD ou flèches pour bouger</li>
+					<li>Maj pour courir</li>
+					<li>C pour s’accroupir ou se relever</li>
+					<li>Maj en position accroupie pour courir accroupi</li>
+					<li>E pour interagir ou emprunter un escalier</li>
+					<li>Espace pour pousser</li>
+					<li>Clic gauche pour attaquer</li>
+					<li>Clic droit maintenu pour viser</li>
+					<li>Molette pour zoomer</li>
+					<li>R pour recommencer après une défaite</li>
+				</ul>
+			</dialog>
+			<nav class="start-screen" id="start-screen" aria-label="Menu principal">
+				<div class="start-menu">
+					<button class="start-button play-button" id="start-button" type="button" autofocus>Jouer</button>
+					<button class="start-button" id="settings-toggle" type="button" aria-haspopup="dialog" aria-controls="settings-dialog">Paramètres</button>
+					<button class="start-button" id="credits-toggle" type="button" aria-haspopup="dialog" aria-controls="credits-dialog">Crédits</button>
 				</div>
-			</section>
+			</nav>
 			<canvas id="scene" tabindex="-1"></canvas>
-			<div class="pistol-reticle" id="pistol-reticle" aria-hidden="true" hidden></div>
+			<div class="aim-reticle" id="aim-reticle" aria-hidden="true" hidden></div>
 			<button type="button" class="inventory-status pause-toggle" id="pause-toggle" aria-haspopup="dialog" aria-controls="pause-dialog" hidden>Pause</button>
 			<dialog class="pause-dialog" id="pause-dialog" aria-labelledby="pause-title">
 				<h2 id="pause-title">Partie en pause</h2>
@@ -47,7 +64,7 @@
 				<button class="inventory-status" id="zoom-in" type="button" aria-label="Rapprocher la caméra">+</button>
 			</div>
 			<time class="world-clock" id="world-clock" aria-label="Heure en jeu">08:00</time>
-			<output class="interaction-hint" id="interaction-hint" aria-live="polite"></output>
+			<output class="loot-found" id="loot-found" aria-live="polite"></output>
 			<div class="hud-actions">
 				<button class="inventory-status" id="health-toggle" type="button" aria-controls="health-panel" aria-expanded="false" aria-keyshortcuts="H">Santé</button>
 				<button class="inventory-status" id="inventory-status" type="button" aria-controls="inventory-panel" aria-expanded="false" aria-keyshortcuts="I">Inventaire</button>
@@ -154,8 +171,6 @@
 					<span class="status-tooltip" role="tooltip"><strong aria-hidden="true">Lacération</strong><span id="status-laceration-description">Le personnage a une plaie profonde causée par un slime zombie. Tu peux la soigner depuis l’inventaire.</span></span>
 				</span>
 			</div>
-			<output class="loot-notice" id="loot-notice" aria-live="polite"></output>
-			<output class="combat-hint" id="combat-hint" aria-live="polite"></output>
 		</main>
 		<script type="module" src="/src/main.js"></script>
 	</body>

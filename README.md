@@ -98,13 +98,21 @@ Pendant que le serveur tourne dans Debian, ouvre **http://localhost:3000/** dans
 
 - `ZQSD` (AZERTY), `WASD` (QWERTY) ou les flèches : déplacer le slime dans la direction correspondante à l’écran.
 - `Maj` maintenue pendant le déplacement pour courir.
+- Appuie sur `C` pour t’accroupir et te déplacer plus discrètement. Appuie à nouveau pour te relever.
+- Une fois accroupi, maintiens `Maj` pour courir. C’est plus bruyant que la marche accroupie et plus discret que la course debout.
 - Molette ou boutons **+** et **−** : régler le zoom de la caméra isométrique.
-- `E` près d’une porte : entrer ou sortir. Près d’un meuble, `E` permet de le fouiller.
-- `Espace` : attaquer un slime zombie à portée.
-- Avec le pistolet équipé, vise à la souris et tire au clic gauche. Le cercle de dispersion s’élargit en mouvement.
+- `E` près d’une porte : entrer ou sortir. Près d’un meuble, `E` permet de le fouiller et affiche le nom de l’objet récupéré.
+- Les maisons ont un salon et une cuisine au rez-de-chaussée, ainsi que deux chambres à l’étage. Appuie sur `E` près de l’escalier pour monter ou descendre.
+- `Espace` : repousser un slime zombie à portée ou se dégager d’une saisie.
+- Clic gauche : attaquer au corps à corps ou tirer si une arme à feu est équipée.
+- Maintiens le clic droit pour orienter le personnage vers le curseur, même en te déplaçant ou sans arme équipée. Relâche pour reprendre l’orientation selon le déplacement.
+- Le cercle de dispersion des armes à feu s’élargit en mouvement. Le fusil à pompe tire six plombs, a une portée plus courte et tire moins vite que le pistolet.
+- Les zombies ont 70, 100 ou 125 PV. Leur barre apparaît brièvement après un coup. Au pistolet, un tir à la tête inflige le double des dégâts, tandis qu’un tir aux jambes inflige moins de dégâts et ralentit le zombie.
 - Le bouton **Inventaire** ou la touche `I` ouvre le sac. `Échap` le ferme. Tu peux y manger, boire, te soigner, équiper des objets ou les déposer.
 - Le bouton **Santé** ou `H` ouvre la fenêtre de vitalité et de blessures. `Échap` la ferme.
 - `R` : recommencer après une défaite.
+
+Les zombies peuvent te repérer dans leur champ de vision et entendre tes pas à proximité. Ils entendent les courses et les tirs de plus loin. Les bâtiments masquent la vue et atténuent le bruit. Un zombie alerté se dirige vers la dernière position qu’il a repérée.
 
 ## Faim et soif
 

@@ -3,83 +3,149 @@ import * as THREE from "/node_modules/three/build/three.module.js";
 import { createBuildingMaterials } from "./building-materials.js";
 import { addHouses } from "./houses.js";
 import { addLandmarks } from "./landmarks.js";
+import { createGroundMaterials } from "./ground-materials.js";
+import { createInteriorDecor } from "./interior-decor.js";
+
+function createSurfaceGeometry(width, depth, tileSize, centerX = 0, centerZ = 0, segments = 1) {
+	const geometry = new THREE.PlaneGeometry(width, depth, segments, segments);
+	const position = geometry.attributes.position;
+	const uv = geometry.attributes.uv;
+	for (let index = 0; index < uv.count; index++) {
+		uv.setXY(index, (position.getX(index) + centerX) / tileSize, (position.getY(index) - centerZ) / tileSize);
+	}
+	return geometry;
+}
 
 export function createWorld(scene) {
-	const ground = new THREE.Mesh(
-		new THREE.PlaneGeometry(180, 180),
-		new THREE.MeshStandardMaterial({ map: createTerrainMap(), roughness: 1 }),
+	const mapBounds = { minX: -110, maxX: 110, minZ: -115, maxZ: 135 };
+	const avenuePositions = [-68, -34, 0, 34, 68];
+	const crossings = Array.from({ length: 11 }, (_, index) => -90 + index * 20);
+	const roadStart = crossings[0] - 13;
+	const roadEnd = crossings.at(-1) + 13;
+	const roadLength = roadEnd - roadStart;
+	const roadCenter = (roadStart + roadEnd) / 2;
+	const crossStreetHalfWidth = 84;
+	const groundMaterials = createGroundMaterials();
+	const terrain = createSurfaceGeometry(
+		mapBounds.maxX - mapBounds.minX, mapBounds.maxZ - mapBounds.minZ, 7.5, 0, roadCenter, 45,
 	);
+	const terrainVertices = terrain.attributes.position;
+	const grassTint = new Float32Array(terrainVertices.count * 3);
+	for (let index = 0; index < terrainVertices.count; index++) {
+		const x = terrainVertices.getX(index);
+		const z = terrainVertices.getY(index);
+		const patch = (Math.sin(x * 0.19 + z * 0.09) + Math.cos(z * 0.23 + Math.sin(x * 0.12))) * 0.065;
+		grassTint.set([0.89 + patch, 0.92 + patch * 0.7, 0.83 + patch * 0.8], index * 3);
+	}
+	terrain.setAttribute("color", new THREE.BufferAttribute(grassTint, 3));
+	const ground = new THREE.Mesh(terrain, groundMaterials.grass);
 	ground.rotation.x = -Math.PI / 2;
-	ground.position.y = -1.14;
+	ground.position.set(0, -1.14, roadCenter);
 	ground.receiveShadow = true;
 	scene.add(ground);
 
 	const town = new THREE.Group();
 	scene.add(town);
-	const buildings = [];
 	const interactiveBuildings = [];
 	const collisionSolids = [];
-	const avenuePositions = [-34, 0, 34];
-	const roadMaterial = new THREE.MeshStandardMaterial({ color: 0x626967, roughness: 0.94 });
-	const crossingSidewalkMaterial = new THREE.MeshStandardMaterial({ color: 0xd5cdb5, roughness: 0.92 });
-	const sidewalkMaterial = new THREE.MeshStandardMaterial({ color: 0xd5cdb5, roughness: 0.92 });
-	const sidewalkStones = new THREE.MeshStandardMaterial({ color: 0xb9b59f, roughness: 0.9 });
-	const lanePaint = new THREE.MeshStandardMaterial({ color: 0xc7bb90, roughness: 0.96 });
-	const laneDashes = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.11, 1.8), lanePaint, 114);
+	const roadMaterial = groundMaterials.asphalt;
+	const sidewalkMaterial = groundMaterials.paving;
+	const lanePaint = new THREE.MeshStandardMaterial({
+		color: 0xd5ccad, bumpMap: roadMaterial.bumpMap, bumpScale: 0.006, roughness: 0.96,
+	});
+	const laneDashes = new THREE.InstancedMesh(
+		new THREE.PlaneGeometry(0.11, 1.8), lanePaint, avenuePositions.length * Math.ceil(roadLength / 3.6),
+	);
 	const lanePose = new THREE.Object3D();
 	lanePose.rotation.x = -Math.PI / 2;
 	let dashCount = 0;
 	for (const avenueX of avenuePositions) {
-		for (let z = -60; z <= 76; z += 3.6) {
-			const distanceToCrossing = Math.abs(THREE.MathUtils.euclideanModulo(z + 60, 20) - 10);
+		for (let z = roadStart + 2; z < roadEnd - 1; z += 3.6) {
+			const distanceToCrossing = Math.abs(THREE.MathUtils.euclideanModulo(z - crossings[0] + 10, 20) - 10);
 			if (distanceToCrossing < 3.5) continue;
 			lanePose.position.set(avenueX, -1.101, z);
 			lanePose.updateMatrix();
 			laneDashes.setMatrixAt(dashCount++, lanePose.matrix);
 		}
-		const avenue = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 140), roadMaterial);
+		const avenue = new THREE.Mesh(createSurfaceGeometry(7.2, roadLength, 5.5, avenueX, roadCenter), roadMaterial);
 		avenue.rotation.x = -Math.PI / 2;
-		avenue.position.set(avenueX, -1.115, 7);
+		avenue.position.set(avenueX, -1.115, roadCenter);
 		town.add(avenue);
 
 		for (const side of [-1, 1]) {
-			const sidewalk = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 140), sidewalkMaterial);
+			const x = avenueX + side * 4.25;
+			const sidewalk = new THREE.Mesh(createSurfaceGeometry(1.35, roadLength, 2.4, x, roadCenter), sidewalkMaterial);
 			sidewalk.rotation.x = -Math.PI / 2;
-			sidewalk.position.set(avenueX + side * 4.25, -1.105, 7);
+			sidewalk.position.set(x, -1.105, roadCenter);
 			town.add(sidewalk);
-
-			for (let index = 0; index < 19; index += 1) {
-				const seam = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.012, 0.035), sidewalkStones);
-				seam.position.set(avenueX + side * 4.25, -1.095, -59 + index * 7.5);
-				town.add(seam);
-			}
 		}
 	}
 
 	laneDashes.count = dashCount;
 	town.add(laneDashes);
 
-	for (let crossingZ = -50; crossingZ <= 70; crossingZ += 20) {
-		const sideRoad = new THREE.Mesh(new THREE.PlaneGeometry(84, 3.8), roadMaterial);
+	const sidewalkEnds = [-crossStreetHalfWidth, ...avenuePositions.flatMap(x => [x - 3.6, x + 3.6]), crossStreetHalfWidth];
+	const curbEnds = [roadStart, ...crossings.flatMap(z => [z - 3.8, z + 3.8]), roadEnd];
+	const curbs = new THREE.InstancedMesh(
+		new THREE.BoxGeometry(1, 1, 1), groundMaterials.curb,
+		avenuePositions.length * curbEnds.length + crossings.length * sidewalkEnds.length,
+	);
+	const curbPose = new THREE.Object3D();
+	let curbCount = 0;
+	function addCurb(x, z, width, depth) {
+		curbPose.position.set(x, -1.095, z);
+		curbPose.scale.set(width, 0.077, depth);
+		curbPose.updateMatrix();
+		curbs.setMatrixAt(curbCount++, curbPose.matrix);
+	}
+	for (const avenueX of avenuePositions) {
+		for (const side of [-1, 1]) {
+			for (let index = 0; index < curbEnds.length; index += 2) {
+				const start = curbEnds[index];
+				const end = curbEnds[index + 1];
+				addCurb(avenueX + side * 3.66, (start + end) / 2, 0.12, end - start);
+			}
+		}
+	}
+	const crosswalks = new THREE.InstancedMesh(
+		new THREE.PlaneGeometry(0.52, 1.45), lanePaint, crossings.length * avenuePositions.length * 18,
+	);
+	let stripeCount = 0;
+	for (const crossingZ of crossings) {
+		const sideRoad = new THREE.Mesh(createSurfaceGeometry(crossStreetHalfWidth * 2, 3.8, 5.5, 0, crossingZ), roadMaterial);
 		sideRoad.rotation.x = -Math.PI / 2;
 		sideRoad.position.set(0, -1.108, crossingZ);
 		town.add(sideRoad);
 
 		for (const side of [-1, 1]) {
-			const crossingSidewalk = new THREE.Mesh(
-				new THREE.PlaneGeometry(84, 0.8),
-				crossingSidewalkMaterial,
-			);
-			crossingSidewalk.rotation.x = -Math.PI / 2;
-			crossingSidewalk.position.set(0, -1.102, crossingZ + side * 2.35);
-			town.add(crossingSidewalk);
+			for (let index = 0; index < sidewalkEnds.length; index += 2) {
+				const left = sidewalkEnds[index];
+				const right = sidewalkEnds[index + 1];
+				const x = (left + right) / 2;
+				const z = crossingZ + side * 2.35;
+				const crossingSidewalk = new THREE.Mesh(createSurfaceGeometry(right - left, 0.8, 2.4, x, z), sidewalkMaterial);
+				crossingSidewalk.rotation.x = -Math.PI / 2;
+				crossingSidewalk.position.set(x, -1.102, z);
+				town.add(crossingSidewalk);
+				addCurb(x, crossingZ + side * 1.98, right - left, 0.12);
+			}
+			for (const avenueX of avenuePositions) {
+				for (let stripe = -4; stripe <= 4; stripe++) {
+					lanePose.position.set(avenueX + stripe * 0.72, -1.096, crossingZ + side * 2.8);
+					lanePose.updateMatrix();
+					crosswalks.setMatrixAt(stripeCount++, lanePose.matrix);
+				}
+			}
 		}
 	}
+	town.add(crosswalks);
+	town.add(curbs);
 
 	const buildingMaterials = createBuildingMaterials();
-	addHouses(town, buildings, interactiveBuildings, collisionSolids, buildingMaterials);
+	const decor = createInteriorDecor(buildingMaterials);
+	addHouses(town, interactiveBuildings, collisionSolids, buildingMaterials, decor);
 
-	const { addUrbanSign, urbanRoofMaterial, urbanMetalMaterial, urbanGlassMaterial } = addLandmarks(town, interactiveBuildings, collisionSolids, buildingMaterials);
+	const { addUrbanSign, urbanRoofMaterial, urbanMetalMaterial, urbanGlassMaterial } = addLandmarks(town, interactiveBuildings, collisionSolids, buildingMaterials, decor);
 
 	const bulbMaterial = new THREE.MeshStandardMaterial({
 		color: 0xb4a98a, emissive: 0xffbd66, emissiveIntensity: 0,
@@ -92,7 +158,7 @@ export function createWorld(scene) {
 	const streetLighting = {
 		setLevel(level) {
 			bulbMaterial.emissiveIntensity = 2.5 * level;
-			glowMaterial.opacity = 0.68 * level;
+			glowMaterial.opacity = 0.82 * level;
 			glowMaterial.visible = level > 0;
 		},
 	};
@@ -123,7 +189,7 @@ export function createWorld(scene) {
 	}
 
 	for (const avenueX of avenuePositions) {
-		for (const crossingZ of [-50, -10, 30, 70]) {
+		for (const crossingZ of crossings.filter((_, index) => index % 2 === 0)) {
 			for (const side of [-1, 1]) addStreetLamp(avenueX + side * 4.8, crossingZ);
 		}
 	}
@@ -166,6 +232,11 @@ export function createWorld(scene) {
 		[5.8, -50, Math.PI, 0x756f61],
 		[-28.8, 10, Math.PI, 0x7d6a5e],
 		[28.8, 50, 0.05, 0x6c7770],
+		[-62.2, -70, 0.12, 0x687a80],
+		[62.2, -50, Math.PI, 0x826b5d],
+		[-73.8, 30, Math.PI, 0x756f61],
+		[73.8, 70, 0.04, 0x697b7d],
+		[-5.8, 90, 0.08, 0x737d77],
 	].forEach(([x, z, rotation, color]) => addAbandonedCar(x, z, rotation, color));
 
 	const cityEntry = new THREE.Group();
@@ -188,30 +259,8 @@ export function createWorld(scene) {
 		object.castShadow = object.geometry.type !== "PlaneGeometry"
 			&& ![object.material].flat().some(material => material.transparent);
 	});
-	return { buildings, interactiveBuildings, collisionSolids, town, ground, streetLighting };
-}
-
-function createTerrainMap() {
-	const canvas = document.createElement("canvas");
-	canvas.width = canvas.height = 128;
-	const context = canvas.getContext("2d");
-	const pixels = context.createImageData(canvas.width, canvas.height);
-	let seed = 28;
-	for (let index = 0; index < pixels.data.length; index += 4) {
-		seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-		const grain = (seed >>> 24) % 28;
-		pixels.data[index] = 84 + grain;
-		pixels.data[index + 1] = 105 + grain;
-		pixels.data[index + 2] = 73 + grain;
-		pixels.data[index + 3] = 255;
-	}
-	context.putImageData(pixels, 0, 0);
-	const texture = new THREE.CanvasTexture(canvas);
-	texture.colorSpace = THREE.SRGBColorSpace;
-	texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-	texture.repeat.set(36, 36);
-	texture.anisotropy = 4;
-	return texture;
+	curbs.castShadow = false;
+	return { interactiveBuildings, collisionSolids, town, ground, streetLighting, mapBounds };
 }
 
 function createLampGlow() {

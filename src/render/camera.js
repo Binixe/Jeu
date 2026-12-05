@@ -33,11 +33,11 @@ export function createIsometricCamera() {
 		snap = true;
 	}
 
-	function update(playerPosition, room, delta) {
+	function update(playerPosition, room, delta, floorElevation = 0) {
 		const roomChanged = currentRoom !== room;
 		currentRoom = room;
 		// Keep the view steady while the slime bobs in place.
-		target.set(playerPosition.x, 0.15, playerPosition.z);
+		target.set(playerPosition.x, 0.15 + floorElevation, playerPosition.z);
 		const weight = snap || roomChanged ? 1 : 1 - Math.exp(-14 * delta);
 		focus.lerp(target, weight);
 		camera.position.copy(focus).add(viewOffset);

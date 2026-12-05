@@ -1,6 +1,6 @@
 import * as THREE from "/node_modules/three/build/three.module.js";
 
-const dayLength = 240;
+const dayLength = 20 * 60;
 const startHour = 8;
 
 export function createDayNightCycle(scene, streetLighting, clock) {
@@ -8,21 +8,29 @@ export function createDayNightCycle(scene, streetLighting, clock) {
 	const sun = new THREE.DirectionalLight();
 	const moon = new THREE.DirectionalLight(0x8daeff, 0.7);
 	moon.position.set(8, 12, -9);
-	const roomLight = new THREE.DirectionalLight(0xffe3bf, 1.8);
-	roomLight.position.set(3, 7, 5);
-	scene.add(ambient, sun, sun.target, moon, roomLight);
+	const roomLight = new THREE.DirectionalLight(0xffe4c4, 1.65);
+	scene.add(ambient, sun, sun.target, moon, roomLight, roomLight.target);
 
 	sun.castShadow = true;
-	sun.shadow.mapSize.set(1024, 1024);
+	const shadowResolution = window.innerWidth < 700 ? 1024 : 2048;
+	sun.shadow.mapSize.set(shadowResolution, shadowResolution);
 	Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 85 });
 	sun.shadow.camera.updateProjectionMatrix();
 	sun.shadow.normalBias = 0.035;
 	sun.shadow.bias = -0.00015;
 	sun.shadow.radius = 2;
 
-	const nightSky = new THREE.Color(0x202e50);
-	const twilightSky = new THREE.Color(0xe69870);
-	const daySky = new THREE.Color(0xc3dcca);
+	roomLight.castShadow = true;
+	roomLight.shadow.mapSize.set(1024, 1024);
+	Object.assign(roomLight.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 0.5, far: 32 });
+	roomLight.shadow.camera.updateProjectionMatrix();
+	roomLight.shadow.normalBias = 0.025;
+	roomLight.shadow.bias = -0.00015;
+	roomLight.shadow.radius = 2;
+
+	const nightSky = new THREE.Color(0x172946);
+	const twilightSky = new THREE.Color(0xe49d78);
+	const daySky = new THREE.Color(0xb9d7d0);
 	const roomBackground = new THREE.Color(0x373239);
 	const daylight = new THREE.Color(0xfff0ce);
 	const sunsetLight = new THREE.Color(0xffad75);
@@ -31,7 +39,7 @@ export function createDayNightCycle(scene, streetLighting, clock) {
 	const nightGround = new THREE.Color(0x535571);
 	const dayGround = new THREE.Color(0x859575);
 	const sky = new THREE.Color();
-	const fog = new THREE.Fog(sky, 32, 76);
+	const fog = new THREE.Fog(sky, 25, 68);
 	let elapsed = 0;
 	let displayedMinute = -1;
 
@@ -49,8 +57,12 @@ export function createDayNightCycle(scene, streetLighting, clock) {
 
 		ambient.color.copy(nightAmbient).lerp(dayAmbient, indoors ? 0.8 : day);
 		ambient.groundColor.copy(nightGround).lerp(dayGround, indoors ? 0.8 : day);
-		ambient.intensity = indoors ? 1.55 : THREE.MathUtils.lerp(0.85, 1.85, day);
+		ambient.intensity = indoors ? 1.40 : THREE.MathUtils.lerp(0.85, 1.42, day);
 		roomLight.visible = indoors;
+		if (indoors) {
+			roomLight.target.position.copy(playerPosition);
+			roomLight.position.copy(playerPosition).add(roomOffset);
+		}
 		sun.visible = !indoors && height > 0;
 		sun.intensity = 2.4 * THREE.MathUtils.smoothstep(height, 0, 0.55);
 		sun.color.copy(daylight).lerp(sunsetLight, dusk);
@@ -71,6 +83,7 @@ export function createDayNightCycle(scene, streetLighting, clock) {
 	}
 
 	const sunOffset = new THREE.Vector3();
+	const roomOffset = new THREE.Vector3(5, 12, 7);
 	return {
 		update,
 		reset() { elapsed = 0; },

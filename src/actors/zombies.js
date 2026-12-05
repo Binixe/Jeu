@@ -96,7 +96,61 @@ export function setZombieHitFlash(enemy, active) {
 	else enemy.body.material.color.setHex(active ? 0xb55249 : enemy.baseColor);
 }
 
-export function createZombies(scene, buildings) {
+function distributeOutdoorSpawns(collisionSolids, playerStart, mapBounds) {
+	const positions = [];
+	const candidate = new THREE.Vector3();
+	const local = new THREE.Vector3();
+	const sectorWidth = 20;
+	const sectorDepth = 22;
+	const xStart = mapBounds.minX + 20;
+	const zStart = mapBounds.minZ + 15;
+	const columns = Math.floor((mapBounds.maxX - 20 - xStart) / sectorWidth);
+	const rows = Math.floor((mapBounds.maxZ - 15 - zStart) / sectorDepth);
+	const blockers = collisionSolids.map(({ group, halfWidth, halfDepth, centerX = 0, centerZ = 0 }) => {
+		group.updateWorldMatrix(true, false);
+		const margin = 1.1 / group.scale.x;
+		return { inverse: group.matrixWorld.clone().invert(), halfWidth: halfWidth + margin, halfDepth: halfDepth + margin, centerX, centerZ };
+	});
+
+	for (const extra of [false, true]) {
+		for (let row = 0; row < rows; row++) {
+			for (let column = 0; column < columns; column++) {
+				if (extra && (row + column) % 2 !== 0) continue;
+				for (let attempt = 0; attempt < 64; attempt++) {
+					candidate.set(
+						xStart + column * sectorWidth + 2 + Math.random() * (sectorWidth - 4),
+						0,
+						zStart + row * sectorDepth + 2 + Math.random() * (sectorDepth - 4),
+					);
+					if (Math.hypot(candidate.x - playerStart.x, candidate.z - playerStart.z) < 9) continue;
+					if (positions.some(position => position.distanceToSquared(candidate) < 36)) continue;
+					const blocked = blockers.some(({ inverse, halfWidth, halfDepth, centerX, centerZ }) => {
+						local.copy(candidate).applyMatrix4(inverse);
+						return Math.abs(local.x - centerX) < halfWidth && Math.abs(local.z - centerZ) < halfDepth;
+					});
+					if (blocked) continue;
+					positions.push(candidate.clone());
+					break;
+				}
+			}
+		}
+	}
+	return positions;
+}
+
+function pickHouseZombieSpawns(building) {
+	const roll = Math.random();
+	// Most homes are empty or have a single zombie. Full houses are rare.
+	const count = roll < 0.43 ? 0 : roll < 0.82 ? 1 : roll < 0.93 ? 2 : roll < 0.98 ? 3 : 4;
+	const available = [building.groundFloor, building.upperFloor].flatMap(floor =>
+		floor.zombieSpawns.map(position => ({ floor, position })),
+	);
+	return Array.from({ length: count }, () =>
+		available.splice(Math.floor(Math.random() * available.length), 1)[0],
+	);
+}
+
+export function createZombies(scene, buildings, collisionSolids, playerStart, mapBounds) {
 	const enemies = [];
 	const zombieScarMaterial = new THREE.MeshStandardMaterial({ color: 0x485448, roughness: 0.9 });
 	const zombieEyeMaterial = new THREE.MeshStandardMaterial({
@@ -106,7 +160,7 @@ export function createZombies(scene, buildings) {
 		roughness: 0.3,
 	});
 
-	function createZombieSlime(x, z, index, building = null, y = 0) {
+	function createZombieSlime(x, z, index, building = null, y = 0, floor = null) {
 		const group = new THREE.Group();
 		group.rotation.order = "YXZ";
 		const baseColor = [0x77836b, 0x697b70, 0x85836a, 0x65766c][index % 4];
@@ -185,11 +239,16 @@ export function createZombies(scene, buildings) {
 		}
 
 		const spawnPosition = new THREE.Vector3(x, y, z);
+		const spawnYaw = index * 2.399963;
+		const maxHealth = [100, 70, 100, 125, 100][index % 5];
 		group.position.copy(spawnPosition);
+		group.rotation.y = spawnYaw;
 		group.visible = !building;
 		scene.add(group);
 		enemies.push({
 			group,
+			rig,
+			hitHead: head,
 			body,
 			mouth,
 			openMouth,
@@ -197,11 +256,18 @@ export function createZombies(scene, buildings) {
 			legs,
 			baseColor,
 			spawnPosition,
+			spawnYaw,
+			lastKnownPlayer: new THREE.Vector3(),
+			alertUntil: -Infinity,
 			building,
-			health: 2,
+			floor,
+			health: maxHealth,
+			maxHealth,
+			legInjured: false,
 			speed: 0.56 + (index % 3) * 0.06,
 			attackReadyAt: 0,
 			stunnedUntil: 0,
+			push: null,
 			flashUntil: 0,
 			phase: index * 1.7,
 			alive: true,
@@ -209,42 +275,29 @@ export function createZombies(scene, buildings) {
 		});
 	}
 
-	[
-		[-3.2, 9],
-		[3.4, 15],
-		[-2.2, 23],
-		[2.8, 31],
-		[-5.4, -32],
-		[5.6, -12],
-		[-5.6, 28],
-		[5.4, 48],
-		[-28.6, -30],
-		[28.5, 10],
-		[-28.5, 50],
-		[28.5, -50],
-	].forEach(([x, z], index) => createZombieSlime(x, z, index));
+	for (const { x, z } of distributeOutdoorSpawns(collisionSolids, playerStart, mapBounds)) {
+		createZombieSlime(x, z, enemies.length);
+	}
 
-	for (const [index, building] of buildings.entries()) {
-		if (!building.hasZombieEncounter) continue;
-		building.group.updateWorldMatrix(true, false);
-		const interiorPosition = building.interior.localToWorld(new THREE.Vector3(
-			index % 2 === 0 ? -1.6 : 1.6,
-			0.475,
-			index % 3 === 0 ? -0.9 : 0.9,
-		));
-		createZombieSlime(interiorPosition.x, interiorPosition.z, index + 4, building, interiorPosition.y);
-		building.interiorZombie = enemies.at(-1);
+	for (const building of buildings) {
+		const spawns = building.groundFloor ? pickHouseZombieSpawns(building)
+			: building.zombieSpawn ? [{ floor: null, position: building.zombieSpawn }] : [];
+		for (const { floor, position } of spawns) {
+			const worldPosition = (floor?.group ?? building.interior).localToWorld(position.clone());
+			createZombieSlime(worldPosition.x, worldPosition.z, enemies.length, building, worldPosition.y, floor);
+		}
 	}
 
 	loadZombieModel().then(asset => {
 		for (const enemy of enemies) {
 			const model = createZombieModel(asset, Boolean(enemy.building));
-			enemy.group.clear();
+			enemy.group.remove(enemy.rig);
 			enemy.group.add(model.root);
 			enemy.group.rotation.x = 0;
 			enemy.group.rotation.z = 0;
 			enemy.group.scale.setScalar(1);
 			enemy.model = model;
+			enemy.hitHead = model.root.getObjectByName("mixamorigHead") ?? enemy.group;
 			if (enemy.alive) model.pose("Idle", enemy.phase, true);
 			else {
 				enemy.group.position.y = enemy.spawnPosition.y;
